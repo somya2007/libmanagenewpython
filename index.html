@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Library Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            <h1>📚 E-Library Hub</h1>
+            <p>Your Digital Library Management System</p>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('HOME')">🏠 Home</button>
+        <button class="tab-btn" onclick="openTab('SEARCH')">🔍 Search</button>
+        <button class="tab-btn" onclick="openTab('NEW RELEASES')">🆕 New Releases</button>
+        <button class="tab-btn" onclick="openTab('LANGUAGES')">🌐 Languages</button>
+        <button class="tab-btn" onclick="openTab('MEMBERS')">👥 Members</button>
+        <button class="tab-btn" onclick="openTab('ISSUE/RETURN')">📖 Issue/Return</button>
+        <button class="tab-btn" onclick="openTab('ADD BOOK')">➕ Add Book</button>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ════════════════ HOME TAB ════════════════ -->
+    <div id="tab-HOME" class="tab-content active">
+        <h2>Library Statistics</h2>
+        <div class="stats">
+            <div class="stat-card stat-primary">
+                <h3 id="totalBooks">…</h3>
+                <p>Total Books</p>
+            </div>
+            <div class="stat-card stat-success">
+                <h3 id="availableBooks">…</h3>
+                <p>Available Books</p>
+            </div>
+            <div class="stat-card stat-warning">
+                <h3 id="issuedBooks">…</h3>
+                <p>Issued Books</p>
+            </div>
+            <div class="stat-card stat-info">
+                <h3 id="totalMembers">…</h3>
+                <p>Total Members</p>
+            </div>
+        </div>
+
+        <h2 style="margin-top:10px;">All Books</h2>
+        <div class="books-grid" id="homeBookGrid"></div>
+    </div>
+
+    <!-- ════════════════ SEARCH TAB ════════════════ -->
+    <div id="tab-SEARCH" class="tab-content">
+        <h2>Search Books</h2>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 Search by title, author, genre, language…"
+                   oninput="liveSearch()">
+        </div>
+        <div class="books-grid" id="searchGrid"></div>
+    </div>
+
+    <!-- ════════════════ NEW RELEASES TAB ════════════════ -->
+    <div id="tab-NEW RELEASES" class="tab-content">
+        <h2>New Releases <span style="font-size:14px;color:var(--text-gray)">(last 5 years)</span></h2>
+        <div class="books-grid" id="newReleasesGrid"></div>
+    </div>
+
+    <!-- ════════════════ LANGUAGES TAB ════════════════ -->
+    <div id="tab-LANGUAGES" class="tab-content">
+        <h2>Books by Language</h2>
+        <div id="languageStats" class="stats" style="margin-bottom:30px;"></div>
+        <div class="books-grid" id="langBooksGrid"></div>
+    </div>
+
+    <!-- ════════════════ MEMBERS TAB ════════════════ -->
+    <div id="tab-MEMBERS" class="tab-content">
+        <h2>Add New Member</h2>
+        <div class="form-card">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="memberName" placeholder="e.g. Rahul Sharma">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="memberEmail" placeholder="rahul@example.com">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="tel" id="memberPhone" placeholder="+91 9876543210">
+            </div>
+            <button class="btn" onclick="addMember()">➕ Add Member</button>
+        </div>
+
+        <h2 style="margin-top:30px;">All Members</h2>
+        <div class="members-list" id="membersList"></div>
+    </div>
+
+    <!-- ════════════════ ISSUE/RETURN TAB ════════════════ -->
+    <div id="tab-ISSUE/RETURN" class="tab-content">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;" class="issue-grid">
+
+            <!-- ISSUE -->
+            <div class="form-card">
+                <h2>📤 Issue a Book</h2>
+                <div class="form-group">
+                    <label>Select Book</label>
+                    <select id="issueBookSelect" class="styled-select"></select>
+                </div>
+                <div class="form-group">
+                    <label>Select Member</label>
+                    <select id="issueMemberSelect" class="styled-select"></select>
+                </div>
+                <button class="btn" onclick="issueBook()">Issue Book (14 days)</button>
+            </div>
+
+            <!-- RETURN -->
+            <div class="form-card">
+                <h2>📥 Return a Book</h2>
+                <div class="form-group">
+                    <label>Select Issue to Return</label>
+                    <select id="returnIssueSelect" class="styled-select"></select>
+                </div>
+                <button class="btn btn-success" onclick="returnBook()">Return Book</button>
+            </div>
+        </div>
+
+        <h2 style="margin-top:30px;">Currently Issued Books</h2>
+        <div id="activeIssues"></div>
+    </div>
+
+    <!-- ════════════════ ADD BOOK TAB ════════════════ -->
+    <div id="tab-ADD BOOK" class="tab-content">
+        <h2>Add New Book</h2>
+        <div class="form-card">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="bookTitle" placeholder="e.g. The Alchemist">
+                </div>
+                <div class="form-group">
+                    <label>Author</label>
+                    <input type="text" id="bookAuthor" placeholder="e.g. Paulo Coelho">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Genre</label>
+                    <input type="text" id="bookGenre" placeholder="e.g. Fiction">
+                </div>
+                <div class="form-group">
+                    <label>ISBN</label>
+                    <input type="text" id="bookISBN" placeholder="e.g. 978-0062315007">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Year Published</label>
+                    <input type="number" id="bookYear" placeholder="e.g. 2020" min="1000" max="2099">
+                </div>
+                <div class="form-group">
+                    <label>Language</label>
+                    <input type="text" id="bookLanguage" placeholder="e.g. Hindi, English">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Number of Copies</label>
+                <input type="number" id="bookCopies" placeholder="1" min="1" value="1">
+            </div>
+            <button class="btn" onclick="addBook()">📚 Add Book</button>
+        </div>
+    </div>
+
+</div><!-- /container -->
+
+<script>
+// ═══════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════
+
+function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => t.className = 'toast', 3000);
+}
+
+async function api(url, method = 'GET', body = null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    return res.json();
+}
+
+// ═══════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════
+
+function openTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    // load data on tab switch
+    const loaders = {
+        'HOME':         () => { loadStats(); loadHomeBooks(); },
+        'SEARCH':       () => loadSearch(''),
+        'NEW RELEASES': loadNewReleases,
+        'LANGUAGES':    loadLanguages,
+        'MEMBERS':      loadMembers,
+        'ISSUE/RETURN': loadIssueReturn,
+        'ADD BOOK':     () => {}
+    };
+    if (loaders[name]) loaders[name]();
+}
+
+// ═══════════════════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════════════════
+
+async function loadStats() {
+    const s = await api('/api/stats');
+    document.getElementById('totalBooks').textContent    = s.total_books;
+    document.getElementById('availableBooks').textContent = s.available_books;
+    document.getElementById('issuedBooks').textContent   = s.issued_books;
+    document.getElementById('totalMembers').textContent  = s.total_members;
+}
+
+async function loadHomeBooks() {
+    const books = await api('/api/books');
+    renderBooks(books, 'homeBookGrid', true);
+}
+
+// ═══════════════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════════════
+
+let searchTimer;
+function liveSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadSearch(document.getElementById('searchInput').value), 300);
+}
+
+async function loadSearch(q) {
+    const books = await api('/api/books?q=' + encodeURIComponent(q));
+    renderBooks(books, 'searchGrid', true);
+}
+
+// ═══════════════════════════════════════════════════
+//  NEW RELEASES
+// ═══════════════════════════════════════════════════
+
+async function loadNewReleases() {
+    const books = await api('/api/new-releases');
+    if (!books.length) {
+        document.getElementById('newReleasesGrid').innerHTML = '<p class="empty">No recent releases found.</p>';
+        return;
+    }
+    renderBooks(books, 'newReleasesGrid', false);
+}
+
+// ═══════════════════════════════════════════════════
+//  LANGUAGES
+// ═══════════════════════════════════════════════════
+
+async function loadLanguages() {
+    const langs = await api('/api/languages');
+    const statsDiv = document.getElementById('languageStats');
+    statsDiv.innerHTML = langs.map(l => `
+        <div class="stat-card stat-info" style="cursor:pointer" onclick="filterByLanguage('${l.language}')">
+            <h3>${l.count}</h3>
+            <p>${l.language}</p>
+        </div>`).join('');
+    // show all books by default
+    const books = await api('/api/books');
+    renderBooks(books, 'langBooksGrid', false);
+}
+
+async function filterByLanguage(lang) {
+    const books = await api('/api/books?q=' + encodeURIComponent(lang));
+    const filtered = books.filter(b => b.language === lang);
+    renderBooks(filtered, 'langBooksGrid', false);
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER BOOKS
+// ═══════════════════════════════════════════════════
+
+function renderBooks(books, gridId, showDelete) {
+    const grid = document.getElementById(gridId);
+    if (!books.length) { grid.innerHTML = '<p class="empty">No books found.</p>'; return; }
+    grid.innerHTML = books.map(b => {
+        const avail = b.available_copies > 0;
+        return `
+        <div class="book-card">
+            <div class="book-icon">📖</div>
+            <h3>${b.title}</h3>
+            <p>✍️ ${b.author}</p>
+            <p>🏷️ ${b.genre} &nbsp;|&nbsp; 🌐 ${b.language}</p>
+            <p>📅 ${b.year} &nbsp;|&nbsp; 🔢 ISBN: ${b.isbn}</p>
+            <p>📦 Copies: ${b.copies} &nbsp;|&nbsp; ✅ Available: ${b.available_copies}</p>
+            <span class="status ${avail ? 'available' : 'issued'}">${avail ? '✅ Available' : '❌ Unavailable'}</span>
+            ${showDelete ? `<button class="btn-danger" onclick="deleteBook(${b.id})">🗑 Delete</button>` : ''}
+        </div>`;
+    }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  ADD BOOK
+// ═══════════════════════════════════════════════════
+
+async function addBook() {
+    const data = {
+        title:    document.getElementById('bookTitle').value.trim(),
+        author:   document.getElementById('bookAuthor').value.trim(),
+        genre:    document.getElementById('bookGenre').value.trim(),
+        isbn:     document.getElementById('bookISBN').value.trim(),
+        year:     document.getElementById('bookYear').value.trim(),
+        language: document.getElementById('bookLanguage').value.trim(),
+        copies:   document.getElementById('bookCopies').value.trim() || 1
+    };
+    if (!data.title || !data.author || !data.genre || !data.isbn || !data.year || !data.language) {
+        showToast('Please fill all fields', 'error'); return;
+    }
+    const res = await api('/api/books', 'POST', data);
+    if (res.success) {
+        showToast('Book added successfully! 📚');
+        ['bookTitle','bookAuthor','bookGenre','bookISBN','bookYear','bookLanguage'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('bookCopies').value = '1';
+    } else {
+        showToast(res.error || 'Failed to add book', 'error');
+    }
+}
+
+async function deleteBook(id) {
+    if (!confirm('Delete this book?')) return;
+    const res = await api('/api/books/' + id, 'DELETE');
+    if (res.success) {
+        showToast('Book deleted');
+        loadHomeBooks(); loadStats();
+    } else {
+        showToast(res.error || 'Cannot delete', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════
+//  MEMBERS
+// ═══════════════════════════════════════════════════
+
+async function addMember() {
+    const data = {
+        name:  document.getElementById('memberName').value.trim(),
+        email: document.getElementById('memberEmail').value.trim(),
+        phone: document.getElementById('memberPhone').value.trim()
+    };
+    if (!data.name || !data.email || !data.phone) { showToast('Please fill all fields', 'error'); return; }
+    const res = await api('/api/members', 'POST', data);
+    if (res.success) {
+        showToast('Member added! 👤');
+        ['memberName','memberEmail','memberPhone'].forEach(id => document.getElementById(id).value = '');
+        loadMembers();
+    } else {
+        showToast(res.error || 'Failed to add member', 'error');
+    }
+}
+
+async function loadMembers() {
+    const members = await api('/api/members');
+    const list = document.getElementById('membersList');
+    if (!members.length) { list.innerHTML = '<p class="empty">No members yet.</p>'; return; }
+    list.innerHTML = members.map(m => `
+        <div class="member-card">
+            <h3>👤 ${m.name}</h3>
+            <p>📧 ${m.email}</p>
+            <p>📞 ${m.phone}</p>
+            <p>📅 Joined: ${m.joined}</p>
+            <p>📚 Active Issues: <strong>${m.active_issues}</strong></p>
+            <button class="btn-danger" onclick="deleteMember(${m.id})">🗑 Remove</button>
+        </div>`).join('');
+}
+
+async function deleteMember(id) {
+    if (!confirm('Remove this member?')) return;
+    const res = await api('/api/members/' + id, 'DELETE');
+    if (res.success) { showToast('Member removed'); loadMembers(); }
+    else showToast(res.error || 'Cannot remove', 'error');
+}
+
+// ═══════════════════════════════════════════════════
+//  ISSUE / RETURN
+// ═══════════════════════════════════════════════════
+
+async function loadIssueReturn() {
+    const [books, members, issues] = await Promise.all([
+        api('/api/books'), api('/api/members'), api('/api/issues')
+    ]);
+
+    // populate book select (only available)
+    const bSel = document.getElementById('issueBookSelect');
+    bSel.innerHTML = books.filter(b => b.available_copies > 0)
+        .map(b => `<option value="${b.id}">${b.title} — ${b.author} (${b.available_copies} left)</option>`).join('');
+    if (!bSel.options.length) bSel.innerHTML = '<option disabled>No books available</option>';
+
+    // populate member select
+    const mSel = document.getElementById('issueMemberSelect');
+    mSel.innerHTML = members.map(m => `<option value="${m.id}">${m.name} (${m.email})</option>`).join('');
+    if (!mSel.options.length) mSel.innerHTML = '<option disabled>No members</option>';
+
+    // populate return select
+    const rSel = document.getElementById('returnIssueSelect');
+    rSel.innerHTML = issues.map(i =>
+        `<option value="${i.id}">${i.book_title} → ${i.member_name} (Due: ${i.due_date}${i.overdue ? ' ⚠️ OVERDUE' : ''})</option>`
+    ).join('');
+    if (!rSel.options.length) rSel.innerHTML = '<option disabled>No active issues</option>';
+
+    // render active issues table
+    renderActiveIssues(issues);
+}
+
+function renderActiveIssues(issues) {
+    const div = document.getElementById('activeIssues');
+    if (!issues.length) { div.innerHTML = '<p class="empty">No books currently issued.</p>'; return; }
+    div.innerHTML = `
+        <div class="table-wrap">
+        <table class="issue-table">
+            <thead><tr>
+                <th>#</th><th>Book</th><th>Member</th>
+                <th>Issue Date</th><th>Due Date</th><th>Status</th>
+            </tr></thead>
+            <tbody>${issues.map((i, idx) => `
+                <tr class="${i.overdue ? 'overdue-row' : ''}">
+                    <td>${idx + 1}</td>
+                    <td>${i.book_title}</td>
+                    <td>${i.member_name}</td>
+                    <td>${i.issue_date}</td>
+                    <td>${i.due_date}</td>
+                    <td>${i.overdue ? '⚠️ Overdue' : '✅ On time'}</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>
+        </div>`;
+}
+
+async function issueBook() {
+    const book_id   = document.getElementById('issueBookSelect').value;
+    const member_id = document.getElementById('issueMemberSelect').value;
+    if (!book_id || !member_id) { showToast('Select a book and a member', 'error'); return; }
+    const res = await api('/api/issue', 'POST', { book_id, member_id });
+    if (res.success) {
+        showToast(`Book issued! Due: ${res.due_date} 📤`);
+        loadIssueReturn(); loadStats();
+    } else {
+        showToast(res.error || 'Failed to issue', 'error');
+    }
+}
+
+async function returnBook() {
+    const issue_id = document.getElementById('returnIssueSelect').value;
+    if (!issue_id) { showToast('Select an issue to return', 'error'); return; }
+    const res = await api('/api/return', 'POST', { issue_id });
+    if (res.success) {
+        showToast('Book returned successfully! 📥');
+        loadIssueReturn(); loadStats();
+    } else {
+        showToast(res.error || 'Failed to return', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadStats();
+    loadHomeBooks();
+});
+</script>
+</body>
+</html>
